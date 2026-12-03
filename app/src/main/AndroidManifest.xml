@@ -27,6 +27,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 把学习统计暴露给桌面小组件伴生模块跨应用读取 -->
+        <provider
+            android:name=".data.StatsProvider"
+            android:authorities="com.example.dancijiyi.stats"
+            android:exported="true"
+            android:grantUriPermissions="false" />
     </application>
 
 </manifest>
