@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">单词小组件</string>
+    <string name="widget_name">单词记忆 · 今日进度</string>
+    <string name="open_app">开始学习</string>
+    <string name="refresh">刷新</string>
+    <string name="no_main_app">未安装主应用</string>
+</resources>

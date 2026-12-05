@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "dancijiyi"
 include(":app")
+include(":widget")
