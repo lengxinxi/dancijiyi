@@ -53,7 +53,12 @@ fun StudyScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("卡片学习", fontWeight = FontWeight.SemiBold) },
+                title = {
+                    Text(
+                        if (state.mode == StudyMode.REVIEW) "复习已学" else "卡片学习",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
                 navigationIcon = {
                     TextButton(onClick = onExit) { Text("返回") }
                 },
@@ -203,7 +208,12 @@ private fun FinishedBlock(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = if (hasWords) "这一组已学完" else "暂时没有可学习的单词",
+            text = when {
+                !hasWords && state.mode == StudyMode.REVIEW -> "还没有已学过的单词"
+                !hasWords -> "暂时没有可学习的单词"
+                state.mode == StudyMode.REVIEW -> "这一组已复习完"
+                else -> "这一组已学完"
+            },
             style = MaterialTheme.typography.headlineSmall
         )
         Spacer(Modifier.height(16.dp))
@@ -222,7 +232,13 @@ private fun FinishedBlock(
             Spacer(Modifier.height(8.dp))
         }
         Text(
-            text = if (hasWords) "稍后可以在统计页查看学习记录" else "去词库里看看，或者明天再来",
+            text = if (hasWords) {
+                "返回列表后可查看已学单词，再次巩固"
+            } else if (state.mode == StudyMode.REVIEW) {
+                "先学习几个单词，再来复习"
+            } else {
+                "去词库里看看，或者明天再来"
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

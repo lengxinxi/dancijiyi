@@ -13,8 +13,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+enum class StudyMode { NEW, REVIEW }
+
 data class StudyUiState(
     val loading: Boolean = true,
+    val mode: StudyMode = StudyMode.NEW,
     val words: List<WordEntity> = emptyList(),
     val index: Int = 0,
     val flipped: Boolean = false,
@@ -54,11 +57,30 @@ class StudyViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             state = StudyUiState(loading = true)
             var words = repository.nextStudyWords(SESSION_SIZE)
+            val mode = if (words.isEmpty()) StudyMode.REVIEW else StudyMode.NEW
             if (words.isEmpty()) {
                 words = repository.reviewWords(SESSION_SIZE)
             }
             state = StudyUiState(
                 loading = false,
+                mode = mode,
+                words = words,
+                index = 0,
+                flipped = false,
+                finished = words.isEmpty(),
+                results = List(words.size) { null }
+            )
+        }
+    }
+
+    /** 复习所有已学过的词（包含已掌握词），用于巩固和降级纠正 */
+    fun startReview() {
+        viewModelScope.launch {
+            state = StudyUiState(loading = true, mode = StudyMode.REVIEW)
+            val words = repository.learnedWords(SESSION_SIZE)
+            state = StudyUiState(
+                loading = false,
+                mode = StudyMode.REVIEW,
                 words = words,
                 index = 0,
                 flipped = false,

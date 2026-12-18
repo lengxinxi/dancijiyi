@@ -1,5 +1,7 @@
 package com.example.dancijiyi.ui.search
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,6 +43,7 @@ fun OnlineSearchScreen(
     state: OnlineSearchUiState,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
+    onSuggestionClick: (SearchSuggestion) -> Unit,
     onPlayAudio: (String) -> Unit,
     onStopAudio: () -> Unit,
     onExit: () -> Unit
@@ -63,7 +67,7 @@ fun OnlineSearchScreen(
         ) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "联网查询任意英文单词：音标、英文释义、例句与真人发音",
+                text = "支持前缀与拼写联想：输入不完整或拼错时，可从候选词中选择",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -87,6 +91,37 @@ fun OnlineSearchScreen(
                     enabled = !state.loading,
                     modifier = Modifier.padding(start = 8.dp, top = 8.dp)
                 ) { Text("查询") }
+            }
+
+            if (!state.loading && state.result == null && state.suggestions.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "联想词",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    state.suggestions.forEach { suggestion ->
+                        AssistChip(
+                            onClick = { onSuggestionClick(suggestion) },
+                            label = {
+                                Text(
+                                    if (suggestion.meaning.isBlank()) {
+                                        suggestion.word
+                                    } else {
+                                        "${suggestion.word} · ${suggestion.meaning}"
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(16.dp))
@@ -281,6 +316,7 @@ private fun OnlineSearchPreview() {
             ),
             onQueryChange = {},
             onSearch = {},
+            onSuggestionClick = {},
             onPlayAudio = {},
             onStopAudio = {},
             onExit = {}

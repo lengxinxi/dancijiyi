@@ -5,4 +5,9 @@
     <string name="open_app">开始学习</string>
     <string name="refresh">刷新</string>
     <string name="no_main_app">未安装主应用</string>
+    <string name="app_description">单词记忆的桌面伴生应用，用于展示今日学习进度和每日单词。</string>
+    <string name="refresh_widgets">刷新桌面小组件</string>
+    <string name="refreshed">已刷新桌面小组件</string>
+    <string name="main_app_connected">已连接「单词记忆」主应用</string>
+    <string name="add_widget_hint">返回桌面长按空白处，在「小组件」中找到「单词记忆 · 今日进度」并添加。</string>
 </resources>

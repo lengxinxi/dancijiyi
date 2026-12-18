@@ -59,6 +59,33 @@ object OnlineDictionary {
         }
     }
 
+    /** 拼写联想：精确词查不到时，从 Datamuse 获取相近拼写候选。 */
+    suspend fun suggest(input: String): List<String> = withContext(Dispatchers.IO) {
+        val word = input.trim().lowercase()
+        if (word.isBlank()) return@withContext emptyList()
+        val encoded = URLEncoder.encode(word, "UTF-8")
+        val connection = URL("$SUGGEST_URL$encoded&max=8").openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 10_000
+        connection.setRequestProperty("User-Agent", USER_AGENT)
+        try {
+            if (connection.responseCode != HTTP_OK) return@withContext emptyList()
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val array = JSONArray(body)
+            val result = ArrayList<String>(array.length())
+            for (i in 0 until array.length()) {
+                val value = text(array.getJSONObject(i), "word")
+                if (value.isNotBlank() && value !in result) result.add(value)
+            }
+            result
+        } catch (_: Exception) {
+            emptyList()
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun parse(body: String, fallbackWord: String): OnlineWord {
         val array = JSONArray(body)
         if (array.length() == 0) throw WordNotFoundException(fallbackWord)
@@ -123,6 +150,7 @@ object OnlineDictionary {
     }
 
     private const val BASE_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/"
+    private const val SUGGEST_URL = "https://api.datamuse.com/words?sp="
     private const val USER_AGENT = "WordMemoApp/1.0 (Android; course project)"
     private const val HTTP_OK = 200
     private const val HTTP_NOT_FOUND = 404

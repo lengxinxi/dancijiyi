@@ -60,6 +60,9 @@ class WordRepository(context: Context) {
     suspend fun reviewWords(limit: Int): List<WordEntity> =
         withContext(Dispatchers.IO) { wordDao.randomForReview(limit) }
 
+    suspend fun learnedWords(limit: Int): List<WordEntity> =
+        withContext(Dispatchers.IO) { wordDao.randomLearned(limit) }
+
     suspend fun allWords(): List<WordEntity> = withContext(Dispatchers.IO) { wordDao.getAll() }
 
     suspend fun submitResult(word: WordEntity, result: Int, date: String) =

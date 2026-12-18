@@ -47,7 +47,15 @@ private fun AppRoot() {
         Screen.List -> WordListScreen(
             state = listViewModel.state,
             onKeywordChange = listViewModel::onKeywordChange,
-            onStartStudy = { screen = Screen.Study },
+            onFilterChange = listViewModel::onFilterChange,
+            onStartStudy = {
+                studyViewModel.newSession()
+                screen = Screen.Study
+            },
+            onReviewLearned = {
+                studyViewModel.startReview()
+                screen = Screen.Study
+            },
             onOpenStats = {
                 statsViewModel.load()
                 screen = Screen.Stats
@@ -64,6 +72,7 @@ private fun AppRoot() {
                 state = searchViewModel.state,
                 onQueryChange = searchViewModel::onQueryChange,
                 onSearch = searchViewModel::search,
+                onSuggestionClick = searchViewModel::onSuggestionClick,
                 onPlayAudio = searchViewModel::playAudio,
                 onStopAudio = searchViewModel::stopAudio,
                 onExit = {

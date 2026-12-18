@@ -17,9 +17,13 @@ interface WordDao {
     @Query("SELECT * FROM words WHERE mastered = 0 ORDER BY RANDOM() LIMIT :limit")
     fun randomUnmastered(limit: Int): List<WordEntity>
 
-    /** 随机取一批已学过但未掌握的单词用于复习（学过 = box > 0 或 lastStudyAt > 0） */
+    /** 随机取一批已学过但未掌握的单词用于复习（学过 = lastStudyAt > 0） */
     @Query("SELECT * FROM words WHERE mastered = 0 AND lastStudyAt > 0 ORDER BY RANDOM() LIMIT :limit")
     fun randomForReview(limit: Int): List<WordEntity>
+
+    /** 随机取一批所有已学过的单词（包含已掌握），用于巩固复习 */
+    @Query("SELECT * FROM words WHERE lastStudyAt > 0 ORDER BY RANDOM() LIMIT :limit")
+    fun randomLearned(limit: Int): List<WordEntity>
 
     @Query("SELECT * FROM words WHERE id = :id")
     fun getById(id: Long): WordEntity?

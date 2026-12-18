@@ -12,12 +12,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,7 +44,9 @@ import com.example.dancijiyi.ui.theme.DancijiyiTheme
 fun WordListScreen(
     state: WordListUiState,
     onKeywordChange: (String) -> Unit,
+    onFilterChange: (WordListFilter) -> Unit,
     onStartStudy: () -> Unit,
+    onReviewLearned: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenSearch: () -> Unit
 ) {
@@ -53,7 +59,6 @@ fun WordListScreen(
                 actions = {
                     TextButton(onClick = onOpenSearch) { Text("查词") }
                     TextButton(onClick = onOpenStats) { Text("统计") }
-                    TextButton(onClick = onStartStudy) { Text("学习") }
                 }
             )
         }
@@ -65,7 +70,7 @@ fun WordListScreen(
                 .padding(horizontal = 16.dp)
         ) {
             Text(
-                text = "共 ${state.allWords.size} 词 · 已掌握 ${state.masteredCount} · 待复习 ${state.reviewingCount}",
+                text = "共 ${state.allWords.size} 词 · 已学 ${state.learnedCount} · 待复习 ${state.reviewingCount} · 已掌握 ${state.masteredCount}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -88,6 +93,47 @@ fun WordListScreen(
                 )
             }
             Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = state.filter == WordListFilter.ALL,
+                    onClick = { onFilterChange(WordListFilter.ALL) },
+                    label = { Text("全部") }
+                )
+                FilterChip(
+                    selected = state.filter == WordListFilter.LEARNED,
+                    onClick = { onFilterChange(WordListFilter.LEARNED) },
+                    label = { Text("已学 ${state.learnedCount}") }
+                )
+                FilterChip(
+                    selected = state.filter == WordListFilter.REVIEW,
+                    onClick = { onFilterChange(WordListFilter.REVIEW) },
+                    label = { Text("待复习 ${state.reviewingCount}") }
+                )
+                FilterChip(
+                    selected = state.filter == WordListFilter.MASTERED,
+                    onClick = { onFilterChange(WordListFilter.MASTERED) },
+                    label = { Text("已掌握 ${state.masteredCount}") }
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onStartStudy,
+                    enabled = state.learnedCount < state.allWords.size,
+                    modifier = Modifier.weight(1f)
+                ) { Text("学习新词") }
+                Button(
+                    onClick = onReviewLearned,
+                    enabled = state.learnedCount > 0,
+                    modifier = Modifier.weight(1f)
+                ) { Text("复习已学 ${state.learnedCount}") }
+            }
+            Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = state.keyword,
                 onValueChange = onKeywordChange,
@@ -106,7 +152,16 @@ fun WordListScreen(
                 state.visibleWords.isEmpty() -> Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
-                ) { Text("没有匹配的单词") }
+                ) {
+                    Text(
+                        when (state.filter) {
+                            WordListFilter.LEARNED -> "还没有学过的单词"
+                            WordListFilter.REVIEW -> "暂无待复习单词"
+                            WordListFilter.MASTERED -> "还没有已掌握的单词"
+                            WordListFilter.ALL -> "没有匹配的单词"
+                        }
+                    )
+                }
 
                 else -> LazyColumn(
                     contentPadding = PaddingValues(bottom = 24.dp),
@@ -159,7 +214,7 @@ private fun WordRow(word: WordEntity) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (word.mastered) {
+            if (word.lastStudyAt > 0 || word.mastered) {
                 Box(
                     modifier = Modifier
                         .background(
@@ -169,7 +224,7 @@ private fun WordRow(word: WordEntity) {
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = "已掌握",
+                        text = if (word.mastered) "已掌握" else "已学 · Lv.${word.box}",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -200,7 +255,9 @@ private fun WordListPreview() {
                 reviewingCount = 0
             ),
             onKeywordChange = {},
+            onFilterChange = {},
             onStartStudy = {},
+            onReviewLearned = {},
             onOpenStats = {},
             onOpenSearch = {}
         )

@@ -11,24 +11,36 @@ import com.example.dancijiyi.data.WordEntity
 import com.example.dancijiyi.data.WordRepository
 import kotlinx.coroutines.launch
 
+enum class WordListFilter { ALL, LEARNED, REVIEW, MASTERED }
+
 data class WordListUiState(
     val loading: Boolean = true,
     val allWords: List<WordEntity> = emptyList(),
     val keyword: String = "",
+    val filter: WordListFilter = WordListFilter.ALL,
     val masteredCount: Int = 0,
     val reviewingCount: Int = 0,
+    val learnedCount: Int = 0,
     /** 今日已学（去重单词数）与每日目标 */
     val todayLearned: Int = 0,
     val dailyGoal: Int = DailyGoalStore.DEFAULT_GOAL
 ) {
-    /** 按关键字过滤后的列表（单词 / 释义均可匹配） */
+    /** 按学习状态和关键字过滤后的列表（单词 / 释义均可匹配） */
     val visibleWords: List<WordEntity>
-        get() = if (keyword.isBlank()) {
-            allWords
-        } else {
-            val k = keyword.trim().lowercase()
-            allWords.filter {
-                it.word.lowercase().contains(k) || it.meaning.lowercase().contains(k)
+        get() {
+            val filtered = when (filter) {
+                WordListFilter.ALL -> allWords
+                WordListFilter.LEARNED -> allWords.filter { it.lastStudyAt > 0 }
+                WordListFilter.REVIEW -> allWords.filter { !it.mastered && it.lastStudyAt > 0 }
+                WordListFilter.MASTERED -> allWords.filter { it.mastered }
+            }
+            return if (keyword.isBlank()) {
+                filtered
+            } else {
+                val k = keyword.trim().lowercase()
+                filtered.filter {
+                    it.word.lowercase().contains(k) || it.meaning.lowercase().contains(k)
+                }
             }
         }
 
@@ -61,8 +73,10 @@ class WordListViewModel(application: Application) : AndroidViewModel(application
                 loading = false,
                 allWords = words,
                 keyword = state.keyword,
+                filter = state.filter,
                 masteredCount = words.count { it.mastered },
                 reviewingCount = words.count { !it.mastered && it.lastStudyAt > 0 },
+                learnedCount = words.count { it.lastStudyAt > 0 },
                 todayLearned = repository.todayLearned(today),
                 dailyGoal = repository.dailyGoal()
             )
@@ -71,5 +85,9 @@ class WordListViewModel(application: Application) : AndroidViewModel(application
 
     fun onKeywordChange(keyword: String) {
         state = state.copy(keyword = keyword)
+    }
+
+    fun onFilterChange(filter: WordListFilter) {
+        state = state.copy(filter = filter)
     }
 }
