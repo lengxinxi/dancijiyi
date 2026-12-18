@@ -79,7 +79,19 @@ class OnlineSearchViewModel(application: Application) : AndroidViewModel(applica
             state = state.copy(loading = true, error = null, result = null, suggestions = emptyList())
             try {
                 val online = OnlineDictionary.lookup(word)
-                state = state.copy(loading = false, result = online)
+                val localMeaning = localWords.firstOrNull {
+                    it.word.equals(word, ignoreCase = true)
+                }?.meaning
+                val withChinese = if (localMeaning.isNullOrBlank()) {
+                    online
+                } else {
+                    online.copy(definitions = online.definitions.mapIndexed { index, def ->
+                        if (index == 0 && def.chineseDefinition.isNullOrBlank()) {
+                            def.copy(chineseDefinition = localMeaning)
+                        } else def
+                    })
+                }
+                state = state.copy(loading = false, result = withChinese)
             } catch (e: WordNotFoundException) {
                 val remote = OnlineDictionary.suggest(word)
                 val merged = (remote.map { SearchSuggestion(it) } + localSuggestions(word))

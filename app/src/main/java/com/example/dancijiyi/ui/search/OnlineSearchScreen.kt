@@ -236,7 +236,7 @@ private fun ResultBlock(
 
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "英文释义（${word.definitions.size} 条）",
+            text = "中英释义（${word.definitions.size} 条）",
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -277,6 +277,15 @@ private fun DefinitionCard(def: OnlineDefinition) {
                 )
                 Spacer(Modifier.height(4.dp))
             }
+            if (!def.chineseDefinition.isNullOrBlank()) {
+                Text(
+                    text = def.chineseDefinition,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(6.dp))
+            }
             Text(
                 text = def.definition,
                 style = MaterialTheme.typography.bodyMedium,
@@ -309,6 +318,7 @@ private fun OnlineSearchPreview() {
                         OnlineDefinition(
                             partOfSpeech = "verb",
                             definition = "To give up or relinquish control of something.",
+                            chineseDefinition = "放弃；抛弃",
                             example = "He abandoned his plan."
                         )
                     )

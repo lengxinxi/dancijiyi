@@ -13,6 +13,7 @@ import java.net.URLEncoder
 data class OnlineDefinition(
     val partOfSpeech: String,
     val definition: String,
+    val chineseDefinition: String? = null,
     val example: String?
 )
 
@@ -134,12 +135,47 @@ object OnlineDictionary {
             }
         }
 
+        // 中文释义：逐条翻译前 6 条英文释义；翻译失败不影响英文词条使用。
+        val translated = ArrayList(definitions)
+        for (i in definitions.indices.take(MAX_TRANSLATIONS)) {
+            val definition = definitions[i]
+            if (definition.definition.isBlank()) continue
+            val chinese = translateToChinese(definition.definition)
+            if (!chinese.isNullOrBlank()) {
+                translated[i] = definition.copy(chineseDefinition = chinese)
+            }
+        }
+
         return OnlineWord(
             word = word,
             phonetic = phonetic,
             audioUrl = audioUrl,
-            definitions = definitions
+            definitions = translated
         )
+    }
+
+    /** 调用免密钥翻译接口补充中文释义；异常时由上层回退到本地词库。 */
+    private fun translateToChinese(text: String): String? {
+        val encoded = URLEncoder.encode(text, "UTF-8")
+        val connection = URL("${TRANSLATE_URL}$encoded").openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 6_000
+        connection.readTimeout = 6_000
+        connection.setRequestProperty("User-Agent", USER_AGENT)
+        return try {
+            if (connection.responseCode != HTTP_OK) return null
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val sentences = JSONArray(body).getJSONArray(0)
+            buildString {
+                for (i in 0 until sentences.length()) {
+                    append(text(sentences.getJSONObject(i), "translatedText"))
+                }
+            }.trim().ifBlank { null }
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection.disconnect()
+        }
     }
 
     /** org.json 的 optString 对 JSON null 会返回字符串 "null"，这里统一返回空串 */
@@ -151,6 +187,8 @@ object OnlineDictionary {
 
     private const val BASE_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/"
     private const val SUGGEST_URL = "https://api.datamuse.com/words?sp="
+    private const val TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q="
+    private const val MAX_TRANSLATIONS = 6
     private const val USER_AGENT = "WordMemoApp/1.0 (Android; course project)"
     private const val HTTP_OK = 200
     private const val HTTP_NOT_FOUND = 404
